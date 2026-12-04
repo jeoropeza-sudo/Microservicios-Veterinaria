@@ -1,0 +1,287 @@
+name: veterinaria
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysql --protocol=tcp --connect-timeout=3 -h127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" -e 'SELECT 1' >/dev/null 2>&1
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  eureka-server:
+    build:
+      context: .
+      args:
+        MODULE: eureka-server
+    environment:
+      SERVER_PORT: 8761
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+    ports:
+      - "${EUREKA_HOST_PORT:-18761}:8761"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8761/ >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        MODULE: api-gateway
+    environment:
+      SERVER_PORT: 8090
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "${API_GATEWAY_HOST_PORT:-18090}:8090"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8090/actuator/health >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-auth:
+    build:
+      context: .
+      args:
+        MODULE: Autenticacion
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8083
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      AUTENTICACION_DB_URL: jdbc:mysql://mysql:3306/Autenticacion?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      EUREKA_INSTANCE_HOSTNAME: ms-auth
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      MS_USUARIOS_URL: http://ms-usuarios:8087/api/usuarios
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/auth/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/auth/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      ms-usuarios:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8083/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-usuarios:
+    build:
+      context: .
+      args:
+        MODULE: ms-usuarios
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8087
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      USUARIOS_DB_URL: jdbc:mysql://mysql:3306/usuarios_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      EUREKA_INSTANCE_HOSTNAME: ms-usuarios
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/usuarios/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/usuarios/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8087/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-productos:
+    build:
+      context: .
+      args:
+        MODULE: ms-productos
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8081
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      PRODUCTOS_DB_URL: jdbc:mysql://mysql:3306/productos_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      EUREKA_INSTANCE_HOSTNAME: ms-productos
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/productos/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/productos/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8081/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-servicios:
+    build:
+      context: .
+      args:
+        MODULE: ms-servicios
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8082
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      SERVICIOS_DB_URL: jdbc:mysql://mysql:3306/servicios_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      EUREKA_INSTANCE_HOSTNAME: ms-servicios
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/servicios/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/servicios/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8082/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-consulta:
+    build:
+      context: .
+      args:
+        MODULE: ms-consulta
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8080
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      CONSULTA_DB_URL: jdbc:mysql://mysql:3306/consulta_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      EUREKA_INSTANCE_HOSTNAME: ms-consulta
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/consultas/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/consultas/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8080/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-ordenes:
+    build:
+      context: .
+      args:
+        MODULE: ms-ordenes
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8084
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      ORDENES_DB_URL: jdbc:mysql://mysql:3306/ordenes_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      EUREKA_INSTANCE_HOSTNAME: ms-ordenes
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      MS_PRODUCTOS_URL: http://ms-productos:8081/api/productos
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/ordenes/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/ordenes/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      ms-productos:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8084/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+  ms-reserva:
+    build:
+      context: .
+      args:
+        MODULE: ms-reserva
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8086
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      RESERVAS_DB_URL: jdbc:mysql://mysql:3306/reservas-db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      EUREKA_INSTANCE_HOSTNAME: ms-reserva
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/reservas/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/reservas/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8086/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
+volumes:
+  mysql-data:

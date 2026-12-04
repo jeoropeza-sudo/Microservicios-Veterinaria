@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>cl.veterinaria</groupId>
+    <artifactId>microservicios-veterinaria</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>Microservicios Veterinaria</name>
+
+    <modules>
+        <module>eureka-server</module>
+        <module>api-gateway</module>
+        <module>Autenticacion</module>
+        <module>ms-usuarios</module>
+        <module>ms-productos</module>
+        <module>ms-servicios</module>
+        <module>ms-consulta</module>
+        <module>ms-ordenes</module>
+        <module>ms-reserva</module>
+        <module>ms-carrito/carrito</module>
+    </modules>
+</project>

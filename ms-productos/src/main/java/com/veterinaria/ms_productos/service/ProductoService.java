@@ -4,6 +4,7 @@ import com.veterinaria.ms_productos.model.Producto;
 import com.veterinaria.ms_productos.repository.ProductoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -45,11 +46,12 @@ public class ProductoService {
         });
     }
 
+    @Transactional
     public Optional<Producto> descontarStock(String codigo, int cantidad) {
-        return productoRepository.findById(codigo).map(p -> {
-            p.setStock(p.getStock() - cantidad);
-            return productoRepository.save(p);
-        });
+        if (productoRepository.descontarStockDisponible(codigo, cantidad) == 0) {
+            return Optional.empty();
+        }
+        return productoRepository.findById(codigo);
     }
 
     public boolean eliminar(String codigo) {

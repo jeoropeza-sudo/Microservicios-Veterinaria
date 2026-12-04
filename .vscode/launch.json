@@ -2,13 +2,6 @@
     "configurations": [
         {
             "type": "java",
-            "name": "ApiGatewayApplication",
-            "request": "launch",
-            "mainClass": "cl.veterinaria.gateway.ApiGatewayApplication",
-            "projectName": ""
-        },
-        {
-            "type": "java",
             "name": "Spring Boot-EurekaServerApplication<eureka-server>",
             "request": "launch",
             "cwd": "${workspaceFolder}",
@@ -89,11 +82,31 @@
         },
         {
             "type": "java",
+            "name": "Spring Boot-CarritoApplication<carrito>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.tienda.carrito.CarritoApplication",
+            "projectName": "carrito",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
             "name": "Spring Boot-AutenticacionApplication<Autenticacion>",
             "request": "launch",
             "cwd": "${workspaceFolder}",
             "mainClass": "com.example.Autenticacion.AutenticacionApplication",
             "projectName": "Autenticacion",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "Spring Boot-BackendApplication<backend>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "cl.veterinaria.backend.BackendApplication",
+            "projectName": "backend",
             "args": "",
             "envFile": "${workspaceFolder}/.env"
         }
@@ -110,6 +123,7 @@
                 "Spring Boot-BackendApplication<ms-consulta>",
                 "Spring Boot-MsOrdenesApplication<ms-ordenes>",
                 "Spring Boot-MsReservaApplication<ms-reserva>",
+                "Spring Boot-CarritoApplication<carrito>",
                 "Spring Boot-AutenticacionApplication<Autenticacion>"
             ],
             "stopAll": true

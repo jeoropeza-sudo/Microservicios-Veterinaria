@@ -1,0 +1,24 @@
+services:
+  frontend:
+    build:
+      context: ../Proyecto-Veterinaria-San-Marcos/Proyecto_veterinaria
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      ms-auth:
+        condition: service_healthy
+      ms-usuarios:
+        condition: service_healthy
+      ms-productos:
+        condition: service_healthy
+      ms-servicios:
+        condition: service_healthy
+      ms-consulta:
+        condition: service_healthy
+      ms-ordenes:
+        condition: service_healthy
+      ms-reserva:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_HOST_PORT:-3000}:8080"
+    restart: unless-stopped

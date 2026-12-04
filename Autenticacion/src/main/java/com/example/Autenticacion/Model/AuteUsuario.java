@@ -8,7 +8,7 @@ import lombok.Data;
 
 @Entity
 @Data
-@Table(name = "Aute_Usuarios")
+@Table(name = "`Aute_Usuarios`")
 public class AuteUsuario {
 
     @Id

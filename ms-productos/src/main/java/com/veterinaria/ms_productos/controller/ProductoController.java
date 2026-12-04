@@ -49,14 +49,18 @@ public class ProductoController {
 
     @PatchMapping("/{codigo}/descontar-stock")
     public ResponseEntity<?> descontarStock(@PathVariable String codigo, @RequestParam int cantidad) {
+        if (cantidad <= 0) {
+            return ResponseEntity.badRequest().body("La cantidad debe ser mayor que cero.");
+        }
         Optional<Producto> existente = productoService.buscarPorCodigo(codigo);
         if (existente.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        if (existente.get().getStock() < cantidad) {
+        Optional<Producto> actualizado = productoService.descontarStock(codigo, cantidad);
+        if (actualizado.isEmpty()) {
             return ResponseEntity.badRequest().body("Stock insuficiente para " + existente.get().getNombre());
         }
-        return ResponseEntity.ok(productoService.descontarStock(codigo, cantidad).get());
+        return ResponseEntity.ok(actualizado.get());
     }
 
     @DeleteMapping("/{codigo}")

@@ -1,0 +1,32 @@
+services:
+  frontend-dev:
+    build:
+      context: ../Proyecto-Veterinaria-San-Marcos/Proyecto_veterinaria
+      dockerfile: Dockerfile.dev
+    environment:
+      API_PROXY_TARGET: http://api-gateway:8090
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      ms-auth:
+        condition: service_healthy
+      ms-usuarios:
+        condition: service_healthy
+      ms-productos:
+        condition: service_healthy
+      ms-servicios:
+        condition: service_healthy
+      ms-consulta:
+        condition: service_healthy
+      ms-ordenes:
+        condition: service_healthy
+      ms-reserva:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_DEV_HOST_PORT:-5173}:5173"
+    volumes:
+      - ../Proyecto-Veterinaria-San-Marcos/Proyecto_veterinaria/src:/app/src
+      - ../Proyecto-Veterinaria-San-Marcos/Proyecto_veterinaria/public:/app/public
+      - ../Proyecto-Veterinaria-San-Marcos/Proyecto_veterinaria/index.html:/app/index.html
+      - ../Proyecto-Veterinaria-San-Marcos/Proyecto_veterinaria/vite.config.ts:/app/vite.config.ts
+    restart: unless-stopped

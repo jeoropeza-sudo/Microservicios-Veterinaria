@@ -36,7 +36,14 @@ class PerfilUsuarioServiceTest {
         var perfil = service.crearBase(new CrearPerfilDTO(
                 17,
                 "cliente@sanmarcos.cl",
-                "CLIENTE"
+                "CLIENTE",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
         ));
 
         assertEquals(17, perfil.idAuth());
