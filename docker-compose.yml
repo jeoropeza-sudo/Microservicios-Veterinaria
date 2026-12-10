@@ -283,5 +283,35 @@ services:
       start_period: 90s
     restart: unless-stopped
 
+  ms-carrito:
+    build:
+      context: .
+      args:
+        MODULE: ms-carrito/carrito
+    env_file:
+      - ./docker/app.env
+    environment:
+      SERVER_PORT: 8085
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker/.env}
+      CARRITO_DB_URL: jdbc:mysql://mysql:3306/carrito_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      EUREKA_INSTANCE_HOSTNAME: ms-carrito
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /swagger/carrito/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URL: /swagger/carrito/v3/api-docs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:8085/v3/api-docs >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    restart: unless-stopped
+
 volumes:
   mysql-data:

@@ -2,6 +2,7 @@ package com.veterinaria.ms_servicios.controller;
 
 import com.veterinaria.ms_servicios.model.Servicio;
 import com.veterinaria.ms_servicios.service.ServicioService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -17,7 +18,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/servicios")
-@CrossOrigin(origins = "*")
 @Tag(name = "Servicios Veterinarios", description = "Operaciones CRUD para la administración de servicios de la clínica veterinaria")
 public class ServicioController {
 
@@ -61,6 +61,7 @@ public class ServicioController {
             @ApiResponse(responseCode = "409", description = "Conflicto: ya existe un servicio registrado con ese código")
     })
     @PostMapping
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<?> crear(@Valid @RequestBody Servicio servicio) {
         if (service.existePorCodigo(servicio.getCodigo())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -80,6 +81,7 @@ public class ServicioController {
             @ApiResponse(responseCode = "404", description = "No existe el servicio que se intenta actualizar")
     })
     @PutMapping("/{codigo}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Servicio> actualizar(
             @Parameter(description = "Código único del servicio a actualizar", example = "SE001", required = true)
             @PathVariable String codigo,
@@ -100,6 +102,7 @@ public class ServicioController {
             @ApiResponse(responseCode = "404", description = "No se encontró el servicio a eliminar")
     })
     @DeleteMapping("/{codigo}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> eliminar(
             @Parameter(description = "Código único del servicio a eliminar", example = "SE001", required = true)
             @PathVariable String codigo) {

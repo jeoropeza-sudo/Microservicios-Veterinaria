@@ -4,6 +4,7 @@ import cl.veterinaria.ms_ordenes.config.UsuarioAutenticado;
 import cl.veterinaria.ms_ordenes.dto.CrearOrdenDTO;
 import cl.veterinaria.ms_ordenes.dto.OrdenResponseDTO;
 import cl.veterinaria.ms_ordenes.service.OrdenService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/ordenes")
+@SecurityRequirement(name = "bearerAuth")
 public class OrdenController {
 
     private final OrdenService service;

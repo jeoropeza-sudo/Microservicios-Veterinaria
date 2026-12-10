@@ -1,64 +1,91 @@
 package com.veterinaria.ms_reserva.controller;
 
+import com.veterinaria.ms_reserva.config.UsuarioAutenticado;
 import com.veterinaria.ms_reserva.model.Reserva;
 import com.veterinaria.ms_reserva.service.ReservaService;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/reservas")
-@CrossOrigin(origins = "*")
 public class ReservaController {
 
-    @Autowired
-    private ReservaService reservaService;
+    private final ReservaService reservaService;
+
+    public ReservaController(ReservaService reservaService) {
+        this.reservaService = reservaService;
+    }
 
     @GetMapping
+    @Operation(summary = "Listar todas las reservas", security = @SecurityRequirement(name = "bearerAuth"))
     public List<Reserva> listarTodas() {
         return reservaService.listarTodas();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Reserva> obtenerPorId(@PathVariable Long id) {
+    @Operation(summary = "Obtener una reserva propia o administrada", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<Reserva> obtenerPorId(@PathVariable Long id,
+                                                 @AuthenticationPrincipal UsuarioAutenticado usuario,
+                                                 Authentication authentication) {
         return reservaService.obtenerPorId(id)
+                .filter(reserva -> esAdministrador(authentication)
+                        || reserva.getEmailCliente().equalsIgnoreCase(usuario.email()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/cliente/{email}")
-    public List<Reserva> listarPorCliente(@PathVariable String email) {
-        return reservaService.listarPorEmail(email);
+    @Operation(summary = "Listar reservas del cliente autenticado", security = @SecurityRequirement(name = "bearerAuth"))
+    public List<Reserva> listarPorCliente(@PathVariable String email,
+                                          @AuthenticationPrincipal UsuarioAutenticado usuario,
+                                          Authentication authentication) {
+        if (!esAdministrador(authentication) && !email.equalsIgnoreCase(usuario.email())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes consultar tus propias reservas.");
+        }
+        return reservaService.listarPorEmail(esAdministrador(authentication) ? email : usuario.email());
     }
 
     @PostMapping
-    public Reserva crearReserva(@RequestBody Reserva reserva) {
+    @Operation(summary = "Crear una reserva propia", security = @SecurityRequirement(name = "bearerAuth"))
+    public Reserva crearReserva(@RequestBody Reserva reserva,
+                                @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        reserva.setEmailCliente(usuario.email());
+        reserva.setEstado("PENDIENTE");
         return reservaService.crearReserva(reserva);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Reserva> actualizarReserva(@PathVariable Long id, @RequestBody Reserva reserva) {
-        try {
-            return ResponseEntity.ok(reservaService.actualizarReserva(id, reserva));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+    @Operation(summary = "Actualizar datos de una reserva propia", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<Reserva> actualizarReserva(@PathVariable Long id, @RequestBody Reserva reserva,
+                                                      @AuthenticationPrincipal UsuarioAutenticado usuario,
+                                                      Authentication authentication) {
+        return ResponseEntity.ok(reservaService.actualizarReserva(
+                id, reserva, usuario.email(), esAdministrador(authentication)));
     }
 
     @PatchMapping("/{id}/estado")
+    @Operation(summary = "Cambiar estado de una reserva", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<Reserva> cambiarEstado(@PathVariable Long id, @RequestParam String estado) {
-        try {
-            return ResponseEntity.ok(reservaService.cambiarEstado(id, estado));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(reservaService.cambiarEstado(id, estado));
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar una reserva", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<Void> eliminarReserva(@PathVariable Long id) {
         reservaService.eliminarReserva(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean esAdministrador(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }
 }

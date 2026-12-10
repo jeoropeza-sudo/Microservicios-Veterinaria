@@ -2,22 +2,30 @@ package com.veterinaria.ms_productos.controller;
 
 import com.veterinaria.ms_productos.model.Producto;
 import com.veterinaria.ms_productos.service.ProductoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/productos")
-@CrossOrigin(origins = "*")
 public class ProductoController {
 
     @Autowired
     private ProductoService productoService;
+
+    @Value("${productos.internal.secret}")
+    private String internalSecret;
 
     @GetMapping
     public List<Producto> listarProductos() {
@@ -32,6 +40,7 @@ public class ProductoController {
     }
 
     @PostMapping
+    @Operation(summary = "Crear producto", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<?> crearProducto(@Valid @RequestBody Producto producto) {
         if (productoService.existePorCodigo(producto.getCodigo())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -41,6 +50,7 @@ public class ProductoController {
     }
 
     @PutMapping("/{codigo}")
+    @Operation(summary = "Actualizar producto", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<Producto> actualizarProducto(@PathVariable String codigo, @Valid @RequestBody Producto datos) {
         return productoService.actualizar(codigo, datos)
                 .map(ResponseEntity::ok)
@@ -48,7 +58,13 @@ public class ProductoController {
     }
 
     @PatchMapping("/{codigo}/descontar-stock")
-    public ResponseEntity<?> descontarStock(@PathVariable String codigo, @RequestParam int cantidad) {
+    @Operation(hidden = true)
+    public ResponseEntity<?> descontarStock(@PathVariable String codigo, @RequestParam int cantidad,
+                                            @RequestHeader(value = "X-Productos-Token", required = false) String token,
+                                            Authentication authentication) {
+        if (!autorizadoParaStock(authentication, token)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Se requiere autorización de administrador o servicio interno.");
+        }
         if (cantidad <= 0) {
             return ResponseEntity.badRequest().body("La cantidad debe ser mayor que cero.");
         }
@@ -63,11 +79,36 @@ public class ProductoController {
         return ResponseEntity.ok(actualizado.get());
     }
 
+    @PatchMapping("/{codigo}/reponer-stock")
+    @Operation(hidden = true)
+    public ResponseEntity<?> reponerStock(@PathVariable String codigo, @RequestParam int cantidad,
+                                          @RequestHeader(value = "X-Productos-Token", required = false) String token,
+                                          Authentication authentication) {
+        if (!autorizadoParaStock(authentication, token)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Se requiere autorización de administrador o servicio interno.");
+        }
+        if (cantidad <= 0) {
+            return ResponseEntity.badRequest().body("La cantidad debe ser mayor que cero.");
+        }
+        return productoService.reponerStock(codigo, cantidad)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{codigo}")
+    @Operation(summary = "Eliminar producto", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<Void> eliminarProducto(@PathVariable String codigo) {
         if (!productoService.eliminar(codigo)) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean autorizadoParaStock(Authentication authentication, String token) {
+        boolean administrador = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        boolean llamadaInterna = token != null && MessageDigest.isEqual(
+                token.getBytes(StandardCharsets.UTF_8), internalSecret.getBytes(StandardCharsets.UTF_8));
+        return administrador || llamadaInterna;
     }
 }

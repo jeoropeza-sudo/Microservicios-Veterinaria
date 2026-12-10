@@ -11,6 +11,8 @@ import cl.veterinaria.ms_ordenes.model.DetalleOrden;
 import cl.veterinaria.ms_ordenes.model.EstadoOrden;
 import cl.veterinaria.ms_ordenes.model.Orden;
 import cl.veterinaria.ms_ordenes.repository.OrdenRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,8 @@ import java.util.Map;
 
 @Service
 public class OrdenService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrdenService.class);
 
     private final OrdenRepository repository;
     private final ProductoCliente productoCliente;
@@ -58,21 +62,28 @@ public class OrdenService {
             total = total.add(subtotal);
         }
 
-        for (Map.Entry<String, Integer> entrada : cantidadesPorCodigo.entrySet()) {
-            productoCliente.descontarStock(entrada.getKey(), entrada.getValue());
-        }
+        List<Map.Entry<String, Integer>> stockDescontado = new ArrayList<>();
+        try {
+            for (Map.Entry<String, Integer> entrada : cantidadesPorCodigo.entrySet()) {
+                productoCliente.descontarStock(entrada.getKey(), entrada.getValue());
+                stockDescontado.add(Map.entry(entrada.getKey(), entrada.getValue()));
+            }
 
-        Orden orden = new Orden(
-                cliente.id(),
-                cliente.email(),
-                LocalDateTime.now(),
-                EstadoOrden.CONFIRMADA,
-                total,
-                items
-        );
-        Orden guardada = repository.save(orden);
-        comprobanteService.crearParaOrden(guardada);
-        return convertir(guardada);
+            Orden orden = new Orden(
+                    cliente.id(),
+                    cliente.email(),
+                    LocalDateTime.now(),
+                    EstadoOrden.CONFIRMADA,
+                    total,
+                    items
+            );
+            Orden guardada = repository.save(orden);
+            comprobanteService.crearParaOrden(guardada);
+            return convertir(guardada);
+        } catch (RuntimeException exception) {
+            restaurarStock(stockDescontado, exception);
+            throw exception;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -144,5 +155,18 @@ public class OrdenService {
                 || "ADMINISTRADOR".equalsIgnoreCase(rol)
                 || "ROLE_ADMIN".equalsIgnoreCase(rol)
                 || "ROLE_ADMINISTRADOR".equalsIgnoreCase(rol);
+    }
+
+    private void restaurarStock(List<Map.Entry<String, Integer>> stockDescontado, RuntimeException causa) {
+        for (int indice = stockDescontado.size() - 1; indice >= 0; indice--) {
+            Map.Entry<String, Integer> entrada = stockDescontado.get(indice);
+            try {
+                productoCliente.reponerStock(entrada.getKey(), entrada.getValue());
+            } catch (RuntimeException errorRestauracion) {
+                causa.addSuppressed(errorRestauracion);
+                LOGGER.error("No se pudo restaurar el stock del producto {} tras fallar la orden.",
+                        entrada.getKey(), errorRestauracion);
+            }
+        }
     }
 }

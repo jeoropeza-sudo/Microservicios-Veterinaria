@@ -2,6 +2,9 @@ package cl.veterinaria.ms_ordenes.client;
 
 import cl.veterinaria.ms_ordenes.exception.OrdenException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,10 +19,13 @@ public class ProductoCliente {
 
     private final RestTemplate restTemplate;
     private final String productosUrl;
+    private final String productosInternalSecret;
 
-    public ProductoCliente(RestTemplate restTemplate, @Value("${ms.productos.url}") String productosUrl) {
+    public ProductoCliente(RestTemplate restTemplate, @Value("${ms.productos.url}") String productosUrl,
+                          @Value("${productos.internal.secret}") String productosInternalSecret) {
         this.restTemplate = restTemplate;
         this.productosUrl = productosUrl;
+        this.productosInternalSecret = productosInternalSecret;
     }
 
     public ProductoCatalogo obtener(String codigo) {
@@ -47,13 +53,31 @@ public class ProductoCliente {
                     .queryParam("cantidad", "{cantidad}")
                     .buildAndExpand(codigo, cantidad)
                     .toUri();
-            restTemplate.patchForObject(uri, null, Object.class);
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("X-Productos-Token", productosInternalSecret);
+            restTemplate.exchange(uri, HttpMethod.PATCH, new HttpEntity<>(null, headers), Object.class);
         } catch (HttpClientErrorException.NotFound exception) {
             throw new OrdenException(HttpStatus.NOT_FOUND, "No se encontró el producto " + codigo + ".");
         } catch (HttpClientErrorException.BadRequest exception) {
             throw new OrdenException(HttpStatus.CONFLICT, "El stock de " + codigo + " cambió; revisa el carrito.");
         } catch (RestClientException exception) {
             throw new OrdenException(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo actualizar el stock del producto.");
+        }
+    }
+
+    public void reponerStock(String codigo, int cantidad) {
+        try {
+            URI uri = UriComponentsBuilder.fromUriString(productosUrl)
+                    .pathSegment("{codigo}", "reponer-stock")
+                    .queryParam("cantidad", "{cantidad}")
+                    .buildAndExpand(codigo, cantidad)
+                    .toUri();
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("X-Productos-Token", productosInternalSecret);
+            restTemplate.exchange(uri, HttpMethod.PATCH, new HttpEntity<>(null, headers), Object.class);
+        } catch (RestClientException exception) {
+            throw new OrdenException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo restaurar el stock del producto " + codigo + ".");
         }
     }
 

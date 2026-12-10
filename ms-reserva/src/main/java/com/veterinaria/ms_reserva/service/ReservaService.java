@@ -3,7 +3,9 @@ package com.veterinaria.ms_reserva.service;
 import com.veterinaria.ms_reserva.model.Reserva;
 import com.veterinaria.ms_reserva.repository.ReservaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,17 +35,22 @@ public class ReservaService {
         return reservaRepository.save(reserva);
     }
 
-    public Reserva actualizarReserva(Long id, Reserva detalles) {
+    public Reserva actualizarReserva(Long id, Reserva detalles, String emailAutenticado, boolean administrador) {
         Reserva reserva = reservaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reserva no encontrada con id: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!administrador && !reserva.getEmailCliente().equalsIgnoreCase(emailAutenticado)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
 
         reserva.setNombreCliente(detalles.getNombreCliente());
-        reserva.setEmailCliente(detalles.getEmailCliente());
+        if (administrador && detalles.getEmailCliente() != null) {
+            reserva.setEmailCliente(detalles.getEmailCliente());
+        }
         reserva.setNombreMascota(detalles.getNombreMascota());
         reserva.setServicio(detalles.getServicio());
         reserva.setFecha(detalles.getFecha());
         reserva.setHora(detalles.getHora());
-        if (detalles.getEstado() != null) {
+        if (administrador && detalles.getEstado() != null) {
             reserva.setEstado(detalles.getEstado());
         }
         return reservaRepository.save(reserva);
@@ -51,7 +58,7 @@ public class ReservaService {
 
     public Reserva cambiarEstado(Long id, String nuevoEstado) {
         Reserva reserva = reservaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reserva no encontrada con id: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         reserva.setEstado(nuevoEstado.toUpperCase());
         return reservaRepository.save(reserva);
     }

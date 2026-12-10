@@ -119,9 +119,24 @@ Gateway expone su healthcheck de Actuator. El volumen `mysql-data` conserva los 
 `docker compose down`; no uses
 `docker compose down -v` salvo que quieras eliminar intencionalmente esa base local.
 
-Los valores de `docker/.env.example` y `docker/app.env.example` son solo marcadores de desarrollo.
-No uses este Compose como configuración de producción: los servicios usan una cuenta MySQL de
-desarrollo compartida y requieren secretos, permisos, TLS y monitoreo apropiados para producción.
+Este Compose está pensado para ejecutar y presentar el proyecto estudiantil. Las plantillas incluyen
+valores de ejemplo para facilitar el inicio; puedes cambiarlos en los archivos locales si lo necesitas.
+No se requiere configurar perfiles distintos para usar los servicios.
+
+Con Docker Compose, el Swagger de cada servicio se abre desde el Gateway en:
+
+- `http://localhost:18090/swagger/auth/swagger-ui/index.html`
+- `http://localhost:18090/swagger/usuarios/swagger-ui/index.html`
+- `http://localhost:18090/swagger/productos/swagger-ui/index.html`
+- `http://localhost:18090/swagger/servicios/swagger-ui/index.html`
+- `http://localhost:18090/swagger/consultas/swagger-ui/index.html`
+- `http://localhost:18090/swagger/ordenes/swagger-ui/index.html`
+- `http://localhost:18090/swagger/reservas/swagger-ui/index.html`
+- `http://localhost:18090/swagger/carrito/swagger-ui/index.html`
+
+En Auth, login es `POST /api/aute/login` con JSON `email` y `password`; no requiere Bearer.
+Las demás operaciones protegidas muestran **Authorize** y aceptan el token como `Bearer`.
+El documento OpenAPI usa el origen actual para que **Try it out** envíe las llamadas al Gateway.
 
 ## Redes restringidas
 

@@ -28,6 +28,11 @@ public class ComprobantePruebaService {
             @Value("${boleta.iva-rate:0.19}") BigDecimal tasaIva,
             @Value("${boleta.issuer-name:Veterinaria San Marcos}") String emisorRazonSocial,
             @Value("${boleta.issuer-rut:No configurado (prueba)}") String emisorRut) {
+        if (tasaIva == null
+                || tasaIva.compareTo(BigDecimal.ZERO) < 0
+                || tasaIva.compareTo(BigDecimal.ONE) > 0) {
+            throw new IllegalArgumentException("La tasa de IVA de boleta debe estar entre 0 y 1, por ejemplo 0.19.");
+        }
         this.repository = repository;
         this.tasaIva = tasaIva;
         this.emisorRazonSocial = emisorRazonSocial;

@@ -54,6 +54,14 @@ public class ProductoService {
         return productoRepository.findById(codigo);
     }
 
+    @Transactional
+    public Optional<Producto> reponerStock(String codigo, int cantidad) {
+        if (productoRepository.reponerStock(codigo, cantidad) == 0) {
+            return Optional.empty();
+        }
+        return productoRepository.findById(codigo);
+    }
+
     public boolean eliminar(String codigo) {
         if (!productoRepository.existsById(codigo)) {
             return false;

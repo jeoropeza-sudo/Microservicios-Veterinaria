@@ -12,4 +12,8 @@ public interface ProductoRepository extends JpaRepository<Producto, String> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Producto p SET p.stock = p.stock - :cantidad WHERE p.codigo = :codigo AND p.stock >= :cantidad")
     int descontarStockDisponible(@Param("codigo") String codigo, @Param("cantidad") int cantidad);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Producto p SET p.stock = p.stock + :cantidad WHERE p.codigo = :codigo")
+    int reponerStock(@Param("codigo") String codigo, @Param("cantidad") int cantidad);
 }

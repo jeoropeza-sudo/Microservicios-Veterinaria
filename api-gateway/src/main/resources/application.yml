@@ -29,43 +29,49 @@ spring:
               predicates:
                 - Path=/swagger/auth/**
               filters:
-                - RewritePath=/swagger/auth/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/auth/?(?<segment>.*), /$\{segment}
             - id: swagger-usuarios
               uri: lb://ms-usuarios
               predicates:
                 - Path=/swagger/usuarios/**
               filters:
-                - RewritePath=/swagger/usuarios/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/usuarios/?(?<segment>.*), /$\{segment}
             - id: swagger-productos
               uri: lb://ms-productos
               predicates:
                 - Path=/swagger/productos/**
               filters:
-                - RewritePath=/swagger/productos/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/productos/?(?<segment>.*), /$\{segment}
             - id: swagger-servicios
               uri: lb://ms-servicios
               predicates:
                 - Path=/swagger/servicios/**
               filters:
-                - RewritePath=/swagger/servicios/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/servicios/?(?<segment>.*), /$\{segment}
             - id: swagger-ordenes
               uri: lb://ms-ordenes
               predicates:
                 - Path=/swagger/ordenes/**
               filters:
-                - RewritePath=/swagger/ordenes/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/ordenes/?(?<segment>.*), /$\{segment}
             - id: swagger-consulta
               uri: lb://ms-consulta
               predicates:
                 - Path=/swagger/consultas/**
               filters:
-                - RewritePath=/swagger/consultas/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/consultas/?(?<segment>.*), /$\{segment}
             - id: swagger-reservas
               uri: lb://ms-reserva
               predicates:
                 - Path=/swagger/reservas/**
               filters:
-                - RewritePath=/swagger/reservas/?(?<segment>.*), /${segment}
+                - RewritePath=/swagger/reservas/?(?<segment>.*), /$\{segment}
+            - id: swagger-carrito
+              uri: lb://ms-carrito
+              predicates:
+                - Path=/swagger/carrito/**
+              filters:
+                - RewritePath=/swagger/carrito/?(?<segment>.*), /$\{segment}
             - id: auth
               uri: lb://ms-auth
               predicates:
@@ -94,6 +100,10 @@ spring:
               uri: lb://ms-reserva
               predicates:
                 - Path=/api/reservas/**
+            - id: carrito
+              uri: lb://ms-carrito
+              predicates:
+                - Path=/api/v1/carrito/**
 
 eureka:
   client:

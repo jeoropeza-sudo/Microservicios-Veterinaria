@@ -4,6 +4,8 @@ import com.example.Autenticacion.DTO.*;
 import com.example.Autenticacion.Model.AuteUsuario;
 import com.example.Autenticacion.Service.AuteService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,22 +41,26 @@ public class AuteController {
     }
 
     @GetMapping("/listar")
+    @Operation(summary = "Listar cuentas", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<List<AuteDTO>> listar() {
         return ResponseEntity.ok(service.listarTodos());
     }
 
     @PostMapping("/admin/usuarios")
+    @Operation(summary = "Crear cuenta administrativamente", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<AuteDTO> crearUsuarioAdmin(@Valid @RequestBody CrearUsuarioAdminDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.crearUsuarioAdmin(dto));
     }
 
     @DeleteMapping("/admin/usuarios/{id}")
+    @Operation(summary = "Eliminar una cuenta", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<Void> eliminarUsuarioAdmin(@PathVariable Integer id, Authentication authentication) {
         service.eliminarUsuarioAdmin(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/actualizar-password")
+    @Operation(summary = "Actualizar contraseña propia", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<?> actualizarPassword(@Valid @RequestBody ActualizarPasswordDTO dto,
                                                 Authentication authentication) {
         String emailAutenticado = authentication.getName();
@@ -63,6 +69,7 @@ public class AuteController {
     }
 
     @GetMapping("/validar-token")
+    @Operation(summary = "Validar token", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<?> validarToken(@RequestHeader("Authorization") String authHeader) {
         if (!authHeader.startsWith("Bearer ")) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
