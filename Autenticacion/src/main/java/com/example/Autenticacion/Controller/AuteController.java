@@ -22,7 +22,7 @@ public class AuteController {
     @Autowired
     private AuteService service;
 
-    @PostMapping("/registrar")
+    @PostMapping({"/registrar", "/registro"})
     public ResponseEntity<?> registrar(@Valid @RequestBody RegistroRequestDTO dto) {
         AuteUsuario nuevo = service.registrar(dto);
         Map<String, Object> res = Map.of(

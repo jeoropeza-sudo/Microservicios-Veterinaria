@@ -1,6 +1,7 @@
 package com.veterinaria.ms_reserva.controller;
 
 import com.veterinaria.ms_reserva.config.UsuarioAutenticado;
+import com.veterinaria.ms_reserva.dto.ResponderReservaRequest;
 import com.veterinaria.ms_reserva.model.Reserva;
 import com.veterinaria.ms_reserva.service.ReservaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -67,6 +69,10 @@ public class ReservaController {
     public ResponseEntity<Reserva> actualizarReserva(@PathVariable Long id, @RequestBody Reserva reserva,
                                                       @AuthenticationPrincipal UsuarioAutenticado usuario,
                                                       Authentication authentication) {
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Debes iniciar sesión para actualizar una reserva.");
+        }
         return ResponseEntity.ok(reservaService.actualizarReserva(
                 id, reserva, usuario.email(), esAdministrador(authentication)));
     }
@@ -77,6 +83,18 @@ public class ReservaController {
         return ResponseEntity.ok(reservaService.cambiarEstado(id, estado));
     }
 
+    @PutMapping("/{id}/responder")
+    @Operation(summary = "Responder una reserva", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<Reserva> responder(@PathVariable Long id,
+                                              @Valid @RequestBody ResponderReservaRequest request,
+                                              @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        if (usuario == null || !usuario.rol().equalsIgnoreCase("ADMIN")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo un administrador puede responder reservas.");
+        }
+        return ResponseEntity.ok(reservaService.responder(id, request.respuesta()));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Eliminar una reserva", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<Void> eliminarReserva(@PathVariable Long id) {
@@ -85,6 +103,9 @@ public class ReservaController {
     }
 
     private boolean esAdministrador(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
         return authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }

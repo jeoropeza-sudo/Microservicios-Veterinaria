@@ -23,4 +23,6 @@ public class Reserva {
     private String fecha;          
     private String hora;           
     private String estado;         
+    private String respuesta;
+    private String fechaRespuesta;
 }

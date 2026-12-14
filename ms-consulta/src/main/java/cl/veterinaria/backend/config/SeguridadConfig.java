@@ -19,6 +19,8 @@ public class SeguridadConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/consultas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/consultas/mis-consultas")
+                        .hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers("/api/consultas/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
