@@ -119,6 +119,18 @@ Gateway expone su healthcheck de Actuator. El volumen `mysql-data` conserva los 
 `docker compose down`; no uses
 `docker compose down -v` salvo que quieras eliminar intencionalmente esa base local.
 
+<<<<<<< HEAD
+Swagger anuncia el Gateway como una URL relativa (`/`) para que **Try it out** use el mismo host y
+puerto desde el que se abrió Swagger, tanto en localhost como desde otro equipo de la red. Esta
+configuración requiere reconstruir las imágenes de los microservicios para que Docker la aplique.
+En Windows, después de actualizar el código, ejecuta `actualizar-swagger.bat` una vez con Docker
+Desktop abierto. Reconstruye solamente los siete microservicios con Swagger, conserva la base de
+datos y vuelve a iniciar el stack. Requiere internet para Maven en la primera reconstrucción.
+
+Los valores de `docker/.env.example` y `docker/app.env.example` son solo marcadores de desarrollo.
+No uses este Compose como configuración de producción: los servicios usan una cuenta MySQL de
+desarrollo compartida y requieren secretos, permisos, TLS y monitoreo apropiados para producción.
+=======
 Este Compose está pensado para ejecutar y presentar el proyecto estudiantil. Las plantillas incluyen
 valores de ejemplo para facilitar el inicio; puedes cambiarlos en los archivos locales si lo necesitas.
 No se requiere configurar perfiles distintos para usar los servicios.
@@ -137,6 +149,7 @@ Con Docker Compose, el Swagger de cada servicio se abre desde el Gateway en:
 En Auth, login es `POST /api/aute/login` con JSON `email` y `password`; no requiere Bearer.
 Las demás operaciones protegidas muestran **Authorize** y aceptan el token como `Bearer`.
 El documento OpenAPI usa el origen actual para que **Try it out** envíe las llamadas al Gateway.
+>>>>>>> 2570680c3ec26c9e90600f3eda85bdd1f74addfb
 
 ## Redes restringidas
 

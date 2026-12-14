@@ -37,7 +37,7 @@ public class SeguridadConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/aute/registrar", "/api/aute/login",
+                .requestMatchers("/api/aute/registrar", "/api/aute/registro", "/api/aute/login",
                         "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/aute/listar", "/api/aute/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

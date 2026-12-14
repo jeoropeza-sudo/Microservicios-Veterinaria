@@ -21,10 +21,12 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.GET, "/api/reservas/cliente/**", "/api/reservas/*")
                         .hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/reservas").hasRole("CLIENTE")
+                        .requestMatchers(HttpMethod.PUT, "/api/reservas/{id}/responder").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/reservas/*").hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/reservas").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/reservas/*/estado").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/reservas/*/estado").hasAuthority("ROLE_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/reservas/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/error").permitAll()
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

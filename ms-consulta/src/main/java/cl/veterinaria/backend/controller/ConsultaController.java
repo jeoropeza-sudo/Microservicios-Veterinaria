@@ -1,5 +1,7 @@
 package cl.veterinaria.backend.controller;
 
+import cl.veterinaria.backend.dto.ResponderConsultaRequest;
+import cl.veterinaria.backend.config.UsuarioAutenticado;
 import cl.veterinaria.backend.model.Consulta;
 import cl.veterinaria.backend.service.ConsultaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,6 +40,14 @@ public class ConsultaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/mis-consultas")
+    @Operation(summary = "Listar consultas del usuario autenticado",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<List<Consulta>> listarMisConsultas(
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return ResponseEntity.ok(consultaService.listarPorCorreo(usuario.email()));
+    }
+
     @PostMapping
     @Operation(summary = "Crear una nueva consulta")
     public ResponseEntity<Consulta> crearConsulta(@Valid @RequestBody Consulta consulta) {
@@ -44,9 +55,19 @@ public class ConsultaController {
     }
 
     @PutMapping("/{id}/responder")
-    @Operation(summary = "Marcar consulta como respondida", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<Consulta> marcarRespondida(@PathVariable Long id) {
-        return consultaService.marcarComoRespondida(id)
+    @Operation(summary = "Responder una consulta", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<Consulta> responder(
+            @PathVariable Long id,
+            @Valid @RequestBody ResponderConsultaRequest request) {
+        return consultaService.responder(id, request.respuesta())
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}/marcar-leida")
+    @Operation(summary = "Marcar consulta como leída", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<Consulta> marcarComoLeida(@PathVariable Long id) {
+        return consultaService.marcarComoLeida(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

@@ -34,11 +34,16 @@ public class Consulta {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String mensaje;
 
+    @Column(columnDefinition = "TEXT")
+    private String respuesta;
+
     @Column(nullable = false)
     private Boolean respondida = false;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
+
+    private LocalDateTime fechaRespuesta;
 
     @PrePersist
     protected void onCreate() {

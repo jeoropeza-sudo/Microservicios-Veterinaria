@@ -4,6 +4,7 @@ import cl.veterinaria.backend.model.Consulta;
 import cl.veterinaria.backend.repository.ConsultaRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,10 @@ public class ConsultaService {
         return consultaRepository.findAll();
     }
 
+    public List<Consulta> listarPorCorreo(String correo) {
+        return consultaRepository.findByCorreoIgnoreCaseOrderByFechaCreacionDesc(correo);
+    }
+
     public Optional<Consulta> obtenerPorId(Long id) {
         return consultaRepository.findById(id);
     }
@@ -28,7 +33,16 @@ public class ConsultaService {
         return consultaRepository.save(consulta);
     }
 
-    public Optional<Consulta> marcarComoRespondida(Long id) {
+    public Optional<Consulta> responder(Long id, String respuesta) {
+        return consultaRepository.findById(id).map(consulta -> {
+            consulta.setRespuesta(respuesta);
+            consulta.setRespondida(true);
+            consulta.setFechaRespuesta(LocalDateTime.now());
+            return consultaRepository.save(consulta);
+        });
+    }
+
+    public Optional<Consulta> marcarComoLeida(Long id) {
         return consultaRepository.findById(id).map(consulta -> {
             consulta.setRespondida(true);
             return consultaRepository.save(consulta);

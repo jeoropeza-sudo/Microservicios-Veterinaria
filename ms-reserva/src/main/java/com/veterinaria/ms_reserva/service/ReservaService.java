@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -60,6 +61,15 @@ public class ReservaService {
         Reserva reserva = reservaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         reserva.setEstado(nuevoEstado.toUpperCase());
+        return reservaRepository.save(reserva);
+    }
+
+    public Reserva responder(Long id, String respuesta) {
+        Reserva reserva = reservaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        reserva.setRespuesta(respuesta);
+        reserva.setFechaRespuesta(LocalDateTime.now().toString());
+        reserva.setEstado("CONFIRMADA");
         return reservaRepository.save(reserva);
     }
 
