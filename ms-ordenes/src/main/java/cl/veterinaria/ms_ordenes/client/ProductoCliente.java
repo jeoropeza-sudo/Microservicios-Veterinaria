@@ -13,9 +13,12 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class ProductoCliente {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProductoCliente.class);
 
     private final RestTemplate restTemplate;
     private final String productosUrl;
@@ -55,13 +58,15 @@ public class ProductoCliente {
                     .toUri();
             HttpHeaders headers = new HttpHeaders();
             headers.set("X-Productos-Token", productosInternalSecret);
-            restTemplate.exchange(uri, HttpMethod.PATCH, new HttpEntity<>(null, headers), Object.class);
+            restTemplate.exchange(uri, HttpMethod.PUT, new HttpEntity<>(null, headers), Object.class);
         } catch (HttpClientErrorException.NotFound exception) {
             throw new OrdenException(HttpStatus.NOT_FOUND, "No se encontró el producto " + codigo + ".");
         } catch (HttpClientErrorException.BadRequest exception) {
             throw new OrdenException(HttpStatus.CONFLICT, "El stock de " + codigo + " cambió; revisa el carrito.");
         } catch (RestClientException exception) {
-            throw new OrdenException(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo actualizar el stock del producto.");
+            LOGGER.error("No se pudo actualizar el stock de {} en {}.", codigo, productosUrl, exception);
+            throw new OrdenException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo actualizar el stock del producto: " + exception.getMessage());
         }
     }
 
@@ -74,7 +79,7 @@ public class ProductoCliente {
                     .toUri();
             HttpHeaders headers = new HttpHeaders();
             headers.set("X-Productos-Token", productosInternalSecret);
-            restTemplate.exchange(uri, HttpMethod.PATCH, new HttpEntity<>(null, headers), Object.class);
+            restTemplate.exchange(uri, HttpMethod.PUT, new HttpEntity<>(null, headers), Object.class);
         } catch (RestClientException exception) {
             throw new OrdenException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se pudo restaurar el stock del producto " + codigo + ".");

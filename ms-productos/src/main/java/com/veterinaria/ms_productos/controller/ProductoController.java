@@ -57,7 +57,7 @@ public class ProductoController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PatchMapping("/{codigo}/descontar-stock")
+    @RequestMapping(value = "/{codigo}/descontar-stock", method = {RequestMethod.PATCH, RequestMethod.PUT})
     @Operation(hidden = true)
     public ResponseEntity<?> descontarStock(@PathVariable String codigo, @RequestParam int cantidad,
                                             @RequestHeader(value = "X-Productos-Token", required = false) String token,
@@ -79,7 +79,7 @@ public class ProductoController {
         return ResponseEntity.ok(actualizado.get());
     }
 
-    @PatchMapping("/{codigo}/reponer-stock")
+    @RequestMapping(value = "/{codigo}/reponer-stock", method = {RequestMethod.PATCH, RequestMethod.PUT})
     @Operation(hidden = true)
     public ResponseEntity<?> reponerStock(@PathVariable String codigo, @RequestParam int cantidad,
                                           @RequestHeader(value = "X-Productos-Token", required = false) String token,

@@ -22,6 +22,9 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.PATCH,
                                 "/api/productos/*/descontar-stock",
                                 "/api/productos/*/reponer-stock").permitAll()
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/productos/*/descontar-stock",
+                                "/api/productos/*/reponer-stock").permitAll()
                         .requestMatchers("/api/productos/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
